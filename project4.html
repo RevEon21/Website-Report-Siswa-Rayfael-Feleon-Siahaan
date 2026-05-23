@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Project 2 – Kalkulator JavaScript</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700&family=DM+Sans:opsz,wght@9..40,300;9..40,500&display=swap" rel="stylesheet"/>
+  <style>
+
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    :root {
+      --bg:#07060e; --surface:#0d0b19; --card:#141029; --border:#251d3d;
+      --acc:#e8824a; --acc2:#a07be0; --acc3:#5ab4d4;
+      --text:#f3edfb; --muted:#7a7090;
+      --fh:'Noto Serif JP',serif; --fb:'DM Sans',sans-serif;
+    }
+    body { background:var(--bg); color:var(--text); font-family:var(--fb); min-height:100vh; }
+    .sky { position:fixed;inset:0;z-index:0;pointer-events:none;
+      background:linear-gradient(175deg,#120828 0%,#1e0d3c 12%,#160c30 28%,#0a091a 55%,#07060e 100%); }
+    .aurora { position:fixed;inset:0;z-index:1;pointer-events:none;
+      background:
+        radial-gradient(ellipse 80% 40% at 18% 5%,  rgba(160,123,224,.32) 0%, transparent 62%),
+        radial-gradient(ellipse 55% 36% at 80% 92%, rgba(232,130,74,.22)  0%, transparent 58%);
+      animation:aurShift 20s ease-in-out infinite alternate; }
+    @keyframes aurShift { 0%{opacity:.7;transform:scale(1)} 100%{opacity:1;transform:scale(1.06)} }
+    .lattice { position:fixed;inset:0;z-index:2;pointer-events:none;
+      background-image:linear-gradient(rgba(37,29,61,.6) 1px,transparent 1px),linear-gradient(90deg,rgba(37,29,61,.6) 1px,transparent 1px);
+      background-size:52px 52px; opacity:.4; }
+    .musubi { position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden; }
+    .musubi::before { content:'';position:absolute;top:-20%;left:66%;width:1px;height:160%;
+      background:linear-gradient(to bottom,transparent 0%,rgba(160,123,224,.2) 35%,rgba(232,130,74,.14) 68%,transparent 100%);
+      transform:rotate(-19deg);transform-origin:top center; }
+    .star { position:fixed;z-index:4;pointer-events:none;width:1.2px;border-radius:2px;
+      background:linear-gradient(to bottom,rgba(232,130,74,0),#f0d0a8,rgba(232,130,74,0));
+      opacity:0;animation:starFall linear infinite; }
+    .star:nth-child(1){height:80px;top:-90px;left:20%;animation-duration:7s;animation-delay:0s;}
+    .star:nth-child(2){height:55px;top:-65px;left:65%;animation-duration:9s;animation-delay:3s;}
+    .star:nth-child(3){height:40px;top:-50px;left:42%;animation-duration:11s;animation-delay:6s;}
+    @keyframes starFall {
+      0%{transform:translateY(0) rotate(22deg);opacity:0;}
+      10%{opacity:.65;} 88%{opacity:.25;}
+      100%{transform:translateY(118vh) rotate(22deg);opacity:0;}
+    }
+    .page { position:relative;z-index:10;width:100%;margin:4rem auto;padding:0 1.5rem 5rem; }
+    .back-btn {
+      display:inline-flex;align-items:center;gap:.5rem;
+      font-family:var(--fh);font-size:.7rem;color:var(--muted);text-decoration:none;
+      letter-spacing:.08em;border:1px solid var(--border);padding:.5rem 1.1rem;
+      border-radius:8px;background:var(--card);transition:color .2s,border-color .2s;margin-bottom:2rem;
+    }
+    .back-btn:hover{color:var(--acc);border-color:var(--acc);}
+    .back-btn::before{content:'\2190  ';}
+    .proj-tag{font-family:var(--fh);font-size:.65rem;color:var(--acc);letter-spacing:.2em;margin-bottom:.6rem;}
+    h1{font-family:var(--fh);font-size:1.9rem;line-height:1.12;margin-bottom:.4rem;}
+    h1 em{font-style:normal;background:linear-gradient(140deg,var(--acc) 20%,var(--acc2) 80%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .subtitle{color:var(--muted);font-size:.86rem;margin-bottom:2rem;}
+    .desc-card{background:var(--card);border:1px solid var(--border);border-radius:12px;
+      padding:1.4rem 1.6rem;margin-top:1.2rem;font-size:.87rem;color:#b8b0d0;line-height:1.75;}
+    .desc-card strong{display:block;font-family:var(--fh);font-size:.64rem;color:var(--acc2);
+      letter-spacing:.16em;margin-bottom:.5rem;}
+
+    .page{max-width:440px;}
+    .calc{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:1.6rem;
+      box-shadow:0 24px 64px rgba(0,0,0,.55),0 0 50px rgba(160,123,224,.1);}
+    .display{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+      padding:1.1rem 1.3rem;text-align:right;margin-bottom:1.3rem;
+      min-height:90px;display:flex;flex-direction:column;justify-content:flex-end;}
+    #expr{font-family:var(--fh);font-size:.7rem;color:var(--muted);min-height:1.2rem;}
+    #result{font-family:var(--fh);font-size:2.6rem;color:var(--text);letter-spacing:-.02em;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.65rem;}
+    button{font-family:var(--fh);font-size:.88rem;padding:1.05rem;border-radius:11px;
+      border:1px solid var(--border);cursor:pointer;background:var(--surface);color:var(--text);
+      transition:all .15s;}
+    button:hover{background:#1a1530;transform:scale(1.04);}
+    button:active{transform:scale(.95);}
+    .btn-op{background:rgba(160,123,224,.12);color:var(--acc2);border-color:rgba(160,123,224,.28);}
+    .btn-op:hover{background:rgba(160,123,224,.22);}
+    .btn-eq{background:linear-gradient(135deg,var(--acc),#c96830);color:#07060e;font-weight:700;border-color:var(--acc);}
+    .btn-eq:hover{filter:brightness(1.12);}
+    .btn-clr{color:#f87171;border-color:rgba(248,113,113,.28);}
+    .btn-clr:hover{background:rgba(248,113,113,.1);}
+    .span2{grid-column:span 2;}
+  </style>
+</head>
+<body>
+<div class="sky"></div><div class="aurora"></div><div class="lattice"></div><div class="musubi"></div>
+<div class="star"></div><div class="star"></div><div class="star"></div>
+<div class="page">
+  <a href="homepage.html" class="back-btn">Kembali ke Halaman Utama</a>
+  <div class="proj-tag">PROJECT_04</div>
+  <h1><em>Kalkulator</em> JavaScript</h1>
+  <p class="subtitle">Ketik angka atau gunakan keyboard</p>
+
+  <div class="calc">
+    <div class="display">
+      <div id="expr"></div>
+      <div id="result">0</div>
+    </div>
+    <div class="grid">
+      <button class="btn-clr" onclick="clearAll()">AC</button>
+      <button class="btn-op"  onclick="toggleSign()">+/−</button>
+      <button class="btn-op"  onclick="percent()">%</button>
+      <button class="btn-op"  onclick="inputOp('/')">÷</button>
+      <button onclick="inputNum('7')">7</button>
+      <button onclick="inputNum('8')">8</button>
+      <button onclick="inputNum('9')">9</button>
+      <button class="btn-op" onclick="inputOp('*')">×</button>
+      <button onclick="inputNum('4')">4</button>
+      <button onclick="inputNum('5')">5</button>
+      <button onclick="inputNum('6')">6</button>
+      <button class="btn-op" onclick="inputOp('-')">−</button>
+      <button onclick="inputNum('1')">1</button>
+      <button onclick="inputNum('2')">2</button>
+      <button onclick="inputNum('3')">3</button>
+      <button class="btn-op" onclick="inputOp('+')">+</button>
+      <button class="span2" onclick="inputNum('0')">0</button>
+      <button onclick="inputDot()">.</button>
+      <button class="btn-eq" onclick="calculate()">=</button>
+    </div>
+  </div>
+
+  <div class="desc-card">
+    <strong>TENTANG PROJECT INI</strong>
+    Kalkulator ini dibuat menggunakan JavaScript murni tanpa library tambahan.
+    Selain mengklik tombol, pengguna juga dapat mengetik langsung dari keyboard.
+    Project ini dibuat sebagai latihan logika pemrograman dan manipulasi tampilan halaman.
+  </div>
+</div>
+<script>
+  console.log('%c🔢 Project 2 – Kalkulator | Rayfael Feleon Siahaan','color:#e8824a;font-weight:bold;');
+  let cur='0', prv='', opr=null, fresh=false;
+  const disp=document.getElementById('result'), exEl=document.getElementById('expr');
+  function upd(){ disp.textContent=cur.length>13?parseFloat(cur).toExponential(4):cur; }
+  function inputNum(n){ if(fresh){cur=n;fresh=false;}else cur=cur==='0'?n:cur+n; upd(); }
+  function inputDot(){ if(!cur.includes('.')){cur+='.';upd();} }
+  function inputOp(op){
+    if(!fresh&&opr) calculate(true);
+    prv=cur;opr=op;fresh=true;
+    exEl.textContent=prv+' '+(op==='/'?'÷':op==='*'?'×':op);
+  }
+  function calculate(chain=false){
+    if(!opr||!prv) return;
+    const a=parseFloat(prv),b=parseFloat(cur);
+    const sym=opr==='/'?'÷':opr==='*'?'×':opr;
+    let res;
+    if(opr==='/')res=b===0?NaN:a/b;
+    else if(opr==='*')res=a*b;
+    else if(opr==='+')res=a+b;
+    else res=a-b;
+    if(!chain)exEl.textContent=prv+' '+sym+' '+cur+' =';
+    cur=isNaN(res)?'Error':String(parseFloat(res.toFixed(10)));
+    opr=null;prv='';fresh=true;upd();
+  }
+  function clearAll(){cur='0';prv='';opr=null;fresh=false;exEl.textContent='';upd();}
+  function toggleSign(){cur=String(parseFloat(cur)*-1);upd();}
+  function percent(){cur=String(parseFloat(cur)/100);upd();}
+  document.addEventListener('keydown',e=>{
+    if('0123456789'.includes(e.key))inputNum(e.key);
+    else if(e.key==='.')inputDot();
+    else if(e.key==='+')inputOp('+');
+    else if(e.key==='-')inputOp('-');
+    else if(e.key==='*')inputOp('*');
+    else if(e.key==='/'){e.preventDefault();inputOp('/');}
+    else if(e.key==='Enter'||e.key==='=')calculate();
+    else if(e.key==='Escape')clearAll();
+    else if(e.key==='Backspace'){if(cur.length>1)cur=cur.slice(0,-1);else cur='0';upd();}
+  });
+</script>
+</body></html>

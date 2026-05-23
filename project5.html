@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Project 3 – To-Do List App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700&family=DM+Sans:opsz,wght@9..40,300;9..40,500&display=swap" rel="stylesheet"/>
+  <style>
+
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    :root {
+      --bg:#07060e; --surface:#0d0b19; --card:#141029; --border:#251d3d;
+      --acc:#e8824a; --acc2:#a07be0; --acc3:#5ab4d4;
+      --text:#f3edfb; --muted:#7a7090;
+      --fh:'Noto Serif JP',serif; --fb:'DM Sans',sans-serif;
+    }
+    body { background:var(--bg); color:var(--text); font-family:var(--fb); min-height:100vh; }
+    .sky { position:fixed;inset:0;z-index:0;pointer-events:none;
+      background:linear-gradient(175deg,#120828 0%,#1e0d3c 12%,#160c30 28%,#0a091a 55%,#07060e 100%); }
+    .aurora { position:fixed;inset:0;z-index:1;pointer-events:none;
+      background:
+        radial-gradient(ellipse 80% 40% at 18% 5%,  rgba(160,123,224,.32) 0%, transparent 62%),
+        radial-gradient(ellipse 55% 36% at 80% 92%, rgba(232,130,74,.22)  0%, transparent 58%);
+      animation:aurShift 20s ease-in-out infinite alternate; }
+    @keyframes aurShift { 0%{opacity:.7;transform:scale(1)} 100%{opacity:1;transform:scale(1.06)} }
+    .lattice { position:fixed;inset:0;z-index:2;pointer-events:none;
+      background-image:linear-gradient(rgba(37,29,61,.6) 1px,transparent 1px),linear-gradient(90deg,rgba(37,29,61,.6) 1px,transparent 1px);
+      background-size:52px 52px; opacity:.4; }
+    .musubi { position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden; }
+    .musubi::before { content:'';position:absolute;top:-20%;left:66%;width:1px;height:160%;
+      background:linear-gradient(to bottom,transparent 0%,rgba(160,123,224,.2) 35%,rgba(232,130,74,.14) 68%,transparent 100%);
+      transform:rotate(-19deg);transform-origin:top center; }
+    .star { position:fixed;z-index:4;pointer-events:none;width:1.2px;border-radius:2px;
+      background:linear-gradient(to bottom,rgba(232,130,74,0),#f0d0a8,rgba(232,130,74,0));
+      opacity:0;animation:starFall linear infinite; }
+    .star:nth-child(1){height:80px;top:-90px;left:20%;animation-duration:7s;animation-delay:0s;}
+    .star:nth-child(2){height:55px;top:-65px;left:65%;animation-duration:9s;animation-delay:3s;}
+    .star:nth-child(3){height:40px;top:-50px;left:42%;animation-duration:11s;animation-delay:6s;}
+    @keyframes starFall {
+      0%{transform:translateY(0) rotate(22deg);opacity:0;}
+      10%{opacity:.65;} 88%{opacity:.25;}
+      100%{transform:translateY(118vh) rotate(22deg);opacity:0;}
+    }
+    .page { position:relative;z-index:10;width:100%;margin:4rem auto;padding:0 1.5rem 5rem; }
+    .back-btn {
+      display:inline-flex;align-items:center;gap:.5rem;
+      font-family:var(--fh);font-size:.7rem;color:var(--muted);text-decoration:none;
+      letter-spacing:.08em;border:1px solid var(--border);padding:.5rem 1.1rem;
+      border-radius:8px;background:var(--card);transition:color .2s,border-color .2s;margin-bottom:2rem;
+    }
+    .back-btn:hover{color:var(--acc);border-color:var(--acc);}
+    .back-btn::before{content:'\2190  ';}
+    .proj-tag{font-family:var(--fh);font-size:.65rem;color:var(--acc);letter-spacing:.2em;margin-bottom:.6rem;}
+    h1{font-family:var(--fh);font-size:1.9rem;line-height:1.12;margin-bottom:.4rem;}
+    h1 em{font-style:normal;background:linear-gradient(140deg,var(--acc) 20%,var(--acc2) 80%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .subtitle{color:var(--muted);font-size:.86rem;margin-bottom:2rem;}
+    .desc-card{background:var(--card);border:1px solid var(--border);border-radius:12px;
+      padding:1.4rem 1.6rem;margin-top:1.2rem;font-size:.87rem;color:#b8b0d0;line-height:1.75;}
+    .desc-card strong{display:block;font-family:var(--fh);font-size:.64rem;color:var(--acc2);
+      letter-spacing:.16em;margin-bottom:.5rem;}
+
+    .page{max-width:580px;}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-bottom:1.1rem;}
+    .stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center;}
+    .stat-num{font-family:var(--fh);font-size:1.7rem;color:var(--acc);}
+    .stat-label{font-size:.7rem;color:var(--muted);letter-spacing:.06em;}
+    .input-wrap{display:flex;gap:.6rem;margin-bottom:1rem;}
+    #taskInput{flex:1;background:var(--card);border:1px solid var(--border);border-radius:10px;
+      padding:.78rem 1rem;color:var(--text);font-family:var(--fb);font-size:.92rem;
+      outline:none;transition:border-color .2s;}
+    #taskInput:focus{border-color:var(--acc);}
+    #taskInput::placeholder{color:var(--muted);}
+    .btn-add{background:linear-gradient(135deg,var(--acc),#c96830);color:#07060e;border:none;
+      border-radius:10px;padding:.78rem 1.2rem;font-family:var(--fh);font-size:.74rem;
+      cursor:pointer;transition:filter .2s;white-space:nowrap;}
+    .btn-add:hover{filter:brightness(1.12);}
+    .filter-wrap{display:flex;gap:.5rem;margin-bottom:1rem;}
+    .filter-btn{font-family:var(--fh);font-size:.66rem;letter-spacing:.1em;padding:.4rem .95rem;
+      border-radius:8px;border:1px solid var(--border);background:var(--surface);
+      color:var(--muted);cursor:pointer;transition:all .15s;}
+    .filter-btn.active{background:rgba(232,130,74,.12);color:var(--acc);border-color:rgba(232,130,74,.32);}
+    #todoList{display:flex;flex-direction:column;gap:.5rem;}
+    .todo-item{background:var(--card);border:1px solid var(--border);border-radius:10px;
+      padding:.92rem 1.1rem;display:flex;align-items:center;gap:.85rem;
+      transition:all .2s;animation:slideIn .22s ease;}
+    @keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+    .todo-item.done{border-color:rgba(160,123,224,.22);}
+    .todo-item.done .todo-text{text-decoration:line-through;color:var(--muted);}
+    .todo-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);
+      flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+    .todo-item.done .todo-check{background:var(--acc2);border-color:var(--acc2);}
+    .chk-inner{font-size:.6rem;color:#07060e;display:none;}
+    .todo-item.done .chk-inner{display:block;}
+    .todo-text{flex:1;font-size:.92rem;}
+    .todo-del{background:none;border:none;color:var(--muted);font-size:.95rem;cursor:pointer;
+      padding:.2rem .45rem;border-radius:6px;transition:color .15s,background .15s;}
+    .todo-del:hover{color:#f87171;background:rgba(248,113,113,.1);}
+    .empty-msg{text-align:center;color:var(--muted);font-family:var(--fh);font-size:.76rem;
+      padding:2.5rem;letter-spacing:.06em;}
+  </style>
+</head>
+<body>
+<div class="sky"></div><div class="aurora"></div><div class="lattice"></div><div class="musubi"></div>
+<div class="star"></div><div class="star"></div><div class="star"></div>
+<div class="page">
+  <a href="homepage.html" class="back-btn">Kembali ke Halaman Utama</a>
+  <div class="proj-tag">PROJECT_05</div>
+  <h1>To-Do <em>List</em> App</h1>
+  <p class="subtitle">Catat tugas, selesaikan, dan hapus</p>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-num" id="totalCount">0</div><div class="stat-label">Total</div></div>
+    <div class="stat"><div class="stat-num" id="doneCount">0</div><div class="stat-label">Selesai</div></div>
+    <div class="stat"><div class="stat-num" id="pendingCount">0</div><div class="stat-label">Pending</div></div>
+  </div>
+
+  <div class="input-wrap">
+    <input type="text" id="taskInput" placeholder="Tulis tugas baru..." maxlength="80"/>
+    <button class="btn-add" onclick="addTask()">+ Tambah</button>
+  </div>
+
+  <div class="filter-wrap">
+    <button class="filter-btn active" onclick="setFilter('all',this)">Semua</button>
+    <button class="filter-btn" onclick="setFilter('pending',this)">Pending</button>
+    <button class="filter-btn" onclick="setFilter('done',this)">Selesai</button>
+  </div>
+
+  <div id="todoList"></div>
+
+  <div class="desc-card" style="margin-top:1.5rem;">
+    <strong>TENTANG PROJECT INI</strong>
+    Aplikasi To-Do List ini dibuat menggunakan JavaScript murni tanpa library tambahan.
+    Fitur yang tersedia meliputi penambahan tugas, penandaan selesai, penghapusan, dan
+    penyaringan berdasarkan status. Data yang dimasukkan akan tersimpan di browser secara
+    otomatis, sehingga tidak akan hilang meskipun pengguna berpindah halaman.
+  </div>
+</div>
+<script>
+  console.log('%c✅ Project 3 – To-Do List | Rayfael Feleon Siahaan','color:#e8824a;font-weight:bold;');
+  const KEY = 'rayfael_todo_v1';
+  const DEFAULT_TASKS = [
+    {id:1, text:'Belajar Ulangan Matematika Lanjut', done:true},
+    {id:2, text:'Mengerjakan Proposal Research Paper', done:true},
+    {id:3, text:'Mengerjakan Project TIK', done:false},
+    {id:4, text:'Belajar PAT Bahasa Indonesia', done:false},
+  ];
+  function loadTasks(){
+    try{ const r=localStorage.getItem(KEY); if(r) return JSON.parse(r); }catch(e){}
+    return DEFAULT_TASKS.map(t=>{return{...t}});
+  }
+  function saveTasks(){ try{localStorage.setItem(KEY,JSON.stringify(tasks));}catch(e){} }
+  let tasks=loadTasks();
+  let filter='all';
+  let nextId=tasks.length>0?Math.max(...tasks.map(t=>t.id))+1:5;
+
+  function addTask(){
+    const inp=document.getElementById('taskInput');
+    const text=inp.value.trim();
+    if(!text){alert('Tugas tidak boleh kosong!');return;}
+    tasks.push({id:nextId++,text,done:false});
+    inp.value='';saveTasks();render();
+  }
+  function toggleTask(id){tasks=tasks.map(t=>t.id===id?{...t,done:!t.done}:t);saveTasks();render();}
+  function deleteTask(id){tasks=tasks.filter(t=>t.id!==id);saveTasks();render();}
+  function setFilter(f,btn){
+    filter=f;
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');render();
+  }
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function render(){
+    const list=document.getElementById('todoList');
+    const vis=tasks.filter(t=>filter==='all'?true:filter==='done'?t.done:!t.done);
+    document.getElementById('totalCount').textContent=tasks.length;
+    document.getElementById('doneCount').textContent=tasks.filter(t=>t.done).length;
+    document.getElementById('pendingCount').textContent=tasks.filter(t=>!t.done).length;
+    if(!vis.length){list.innerHTML='<div class="empty-msg">// Tidak ada tugas di sini</div>';return;}
+    list.innerHTML=vis.map(t=>`
+      <div class="todo-item ${t.done?'done':''}">
+        <div class="todo-check" onclick="toggleTask(${t.id})"><span class="chk-inner">✓</span></div>
+        <span class="todo-text">${esc(t.text)}</span>
+        <button class="todo-del" onclick="deleteTask(${t.id})">✕</button>
+      </div>`).join('');
+  }
+  document.getElementById('taskInput').addEventListener('keydown',e=>{if(e.key==='Enter')addTask();});
+  render();
+</script>
+</body></html>
